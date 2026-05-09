@@ -43,6 +43,7 @@ This project addresses the lack of a formal issue reporting mechanism in univers
 ## Tech Stack
 
 **Backend:**
+
 - Node.js
 - Express.js
 - Mongoose ORM
@@ -50,18 +51,21 @@ This project addresses the lack of a formal issue reporting mechanism in univers
 - bcrypt for password hashing
 
 **Database:**
+
 - MongoDB (NoSQL document-oriented)
 - MongoDB Atlas (Cloud-hosted)
 - Sharding for horizontal scalability
 - Replica sets for high availability
 
 **Cloud and DevOps:**
+
 - Microsoft Azure App Service
 - Azure Resource Groups
 - MongoDB Atlas (Azure Region)
 - Git and GitHub
 
 **Tools:**
+
 - Postman for API testing
 - VS Code
 
@@ -153,17 +157,20 @@ DSIMS-distributed-student-issue-management/
 The system implements Role-Based Access Control (RBAC) across three distinct user roles:
 
 **1. Student**
+
 - Submit and track personal issues
 - View issue history and status updates
 - Receive notifications
 
 **2. Department Administrator**
+
 - View all issues assigned to their department
 - Update issue status and add comments
 - Route issues between departments
 - Generate department-level reports
 
 **3. University Management**
+
 - Access analytical dashboards
 - View university-wide issue statistics
 - Monitor department performance
@@ -189,16 +196,19 @@ These indexes significantly improve query response time for analytical reports a
 ## Distributed Database Concepts
 
 **Replication:**
+
 - MongoDB replica sets maintain multiple data copies
 - Ensures high availability and automatic failover
 - Continues operation even if a node fails
 
 **Sharding:**
+
 - Data is horizontally partitioned across shards
 - Shard key strategy uses department-based and time-based attributes
 - Distributes load efficiently and prevents bottlenecks
 
 **Indexing:**
+
 - Strategic indexes on frequently queried fields
 - Supports efficient analytical reporting
 - Optimizes both read and write performance
@@ -325,13 +335,14 @@ This populates the database with sample data for testing.
 
 - **Muhammad Yasir** — Backend Architect (NUM-BSCS-2023-37)
 - **Muhammad Raza** — Co-Developer (NUM-BSCS-2023-28)
+- **Muhammad Raza** — front-end developer (NUM-BSCS-2023-28)
 
 ---
 
 ## Author
 
 **Muhammad Yasir**
-
+**Muhammad raza ullah khan**
 Computer Science Undergraduate at Namal University Mianwali  
 Aspiring AI and Computer Vision Engineer
 

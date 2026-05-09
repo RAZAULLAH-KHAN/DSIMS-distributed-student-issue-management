@@ -1,5 +1,6 @@
 const Issue = require("../models/issues.model");
 const Notification = require("../models/notifications.model");
+const Department = require("../models/departments.model");
 
 /* ==============================
    CREATE ISSUE (Student)
@@ -64,6 +65,7 @@ const createIssue = async (req, res) => {
 ============================== */
 const getDepartmentIssues = async (req, res) => {
   try {
+    const startTime = Date.now();
     const user = req.user;
 
     // ✅ Only department_admin can use this
@@ -74,19 +76,32 @@ const getDepartmentIssues = async (req, res) => {
     // ✅ Pagination
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
+    const { status, priority } = req.query;
 
-    const issues = await Issue.find({
+    const filter = {
       campus_id: user.campus_id,
       department_id: user.department_id,
-    })
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit);
+    };
+    if (status) filter.status = status;
+    if (priority) filter.priority = priority;
+
+    const [issues, total] = await Promise.all([
+      Issue.find(filter)
+        .select("title status priority category student_id assigned_to_admin_id createdAt updatedAt")
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Issue.countDocuments(filter),
+    ]);
 
     res.json({
       page,
       limit,
+      total,
+      total_pages: Math.ceil(total / limit),
       count: issues.length,
+      response_time_ms: Date.now() - startTime,
       issues,
     });
 
@@ -205,12 +220,131 @@ const assignIssueToAdmin = async (req, res) => {
   }
 };
 
+
+/* ==============================
+   STUDENT VIEW OWN ISSUES
+============================== */
+const getStudentIssues = async (req, res) => {
+  try {
+    const startTime = Date.now();
+    const user = req.user;
+
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const { status } = req.query;
+
+    const filter = { student_id: user.user_id };
+    if (status) filter.status = status;
+
+    const [issues, total] = await Promise.all([
+      Issue.find(filter)
+        .select("title status priority category department_id assigned_to_admin_id createdAt updatedAt")
+        .populate("department_id", "name")
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Issue.countDocuments(filter),
+    ]);
+
+    res.json({
+      page,
+      limit,
+      total,
+      total_pages: Math.ceil(total / limit),
+      count: issues.length,
+      response_time_ms: Date.now() - startTime,
+      issues,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+
+/* ==============================
+   GET ALL ISSUES (Management)
+============================== */
+const getAllIssues = async (req, res) => {
+  try {
+    const startTime = Date.now();
+
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+    const { campus_id, department_id, status, priority } = req.query;
+
+    const filter = {};
+    if (campus_id) filter.campus_id = campus_id;
+    if (department_id) filter.department_id = department_id;
+    if (status) filter.status = status;
+    if (priority) filter.priority = priority;
+
+    const [issues, total] = await Promise.all([
+      Issue.find(filter)
+        .select("title status priority category campus_id department_id student_id createdAt updatedAt")
+        .populate("campus_id", "name")
+        .populate("department_id", "name")
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Issue.countDocuments(filter),
+    ]);
+
+    res.json({
+      page,
+      limit,
+      total,
+      total_pages: Math.ceil(total / limit),
+      count: issues.length,
+      response_time_ms: Date.now() - startTime,
+      issues,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+
+/* ==============================
+   GET SINGLE ISSUE DETAIL
+============================== */
+const getIssueById = async (req, res) => {
+  try {
+    const startTime = Date.now();
+    const { issue_id } = req.params;
+
+    const issue = await Issue.findById(issue_id)
+      .populate("student_id", "name email student_id")
+      .populate("department_id", "name type")
+      .populate("campus_id", "name location")
+      .populate("assigned_to_admin_id", "name email")
+      .lean();
+
+    if (!issue) {
+      return res.status(404).json({ message: "Issue not found." });
+    }
+
+    // If anonymous, hide student info from non-admin
+    if (issue.is_anonymous && req.user.role === "student" && issue.student_id._id.toString() !== req.user.user_id) {
+      issue.student_id = { name: "Anonymous", email: "hidden" };
+    }
+
+    res.json({
+      response_time_ms: Date.now() - startTime,
+      issue,
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 module.exports = {
   createIssue,
   getDepartmentIssues,
   updateIssueStatus,
-  assignIssueToAdmin
+  assignIssueToAdmin,
+  getStudentIssues,
+  getAllIssues,
+  getIssueById,
 };
-
-
-

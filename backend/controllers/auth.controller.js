@@ -3,6 +3,8 @@ const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const Student = require("../models/students.model");
 const Admin = require("../models/admins.model");
+const Campus = require("../models/campuses.model");
+const Department = require("../models/departments.model");
 
 /* ==============================
    REGISTER STUDENT
@@ -154,7 +156,70 @@ const loginUser = async (req, res) => {
     res.json({
       message: "Login successful",
       token,
-      role
+      role,
+      campus_id: user.campus_id,
+      department_id: user.department_id || null,
+      name: user.name || (user.email ? user.email.split('@')[0] : 'User')
+    });
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/* ==============================
+   REGISTER DEPARTMENT ADMIN
+============================== */
+const registerAdmin = async (req, res) => {
+  try {
+    const { name, email, password, campus_id, department_id } = req.body;
+
+    // ✅ 1. Allow only institutional email
+    if (!email.endsWith("@namal.edu.pk")) {
+      return res.status(400).json({ message: "Only @namal.edu.pk email allowed." });
+    }
+
+    // ✅ 2. Check campus exists
+    const campus = await Campus.findById(campus_id);
+    if (!campus) {
+      return res.status(400).json({ message: "Invalid campus selected." });
+    }
+
+    // ✅ 3. Check department exists
+    const department = await Department.findById(department_id);
+    if (!department) {
+      return res.status(400).json({ message: "Invalid department selected." });
+    }
+
+    // ✅ 4. Ensure department belongs to campus
+    if (department.campus_id.toString() !== campus_id) {
+      return res.status(400).json({ message: "Department does not belong to selected campus." });
+    }
+
+    // ✅ 5. Check existing email in both collections
+    const existingAdmin = await Admin.findOne({ email });
+    if (existingAdmin) {
+      return res.status(400).json({ message: "Email already registered as admin." });
+    }
+    const existingStudent = await Student.findOne({ email });
+    if (existingStudent) {
+      return res.status(400).json({ message: "Email already registered as student." });
+    }
+
+    const password_hash = await bcrypt.hash(password, 10);
+
+    await Admin.create({
+      name,
+      email,
+      password_hash,
+      role: "department_admin",
+      campus_id,
+      department_id,
+      status: "active"
+    });
+
+    res.status(201).json({
+      message: "Department Admin registered successfully. You can now sign in.",
     });
 
   } catch (error) {
@@ -164,6 +229,7 @@ const loginUser = async (req, res) => {
 
 module.exports = {
   registerStudent,
+  registerAdmin,
   verifyEmail,
   loginUser
 };

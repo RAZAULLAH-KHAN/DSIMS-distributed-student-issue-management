@@ -10,7 +10,7 @@ const updateSchema = new mongoose.Schema(
     },
     updater_role: {
       type: String,
-      enum: ["department_admin", "management", "super_admin"],
+      enum: ["student", "department_admin", "management", "super_admin"],
       required: true,
     },
     message: { type: String, required: true },
